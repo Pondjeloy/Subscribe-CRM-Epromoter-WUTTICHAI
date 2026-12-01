@@ -1499,7 +1499,7 @@ function dedupeCustomers(list) {
 
 // ════════════════════════════════════════════════════════
 //  [V111 · 24 พ.ย. 2569] โหลด CRM เร็ว: Snapshot + Overlay + เขียนครั้งเดียว
-//  1) rebuildSnapshots (trigger ทุก 10 นาที) อ่านชีตรอบเดียว → เตรียมรายชื่อ 12 Epromoter
+//  1) rebuildSnapshots (trigger ชั่วโมงละครั้ง 07–21 น. · V116) อ่านชีตรอบเดียว → เตรียมรายชื่อ 12 Epromoter
 //     เก็บใน CacheService (gzip) · ข้ามรอบถ้าชีตไม่ถูกแก้ตั้งแต่รอบก่อน
 //  2) getCustomers ตอบจาก snapshot ทันที + ทับด้วย overlay (Status/Remark ที่เพิ่งบันทึกจาก CRM)
 //     ส่ง v=<version> มา ถ้าไม่มีอะไรเปลี่ยน → notModified (ไม่ต้องส่งรายชื่อทั้งก้อน)
@@ -1509,8 +1509,12 @@ function dedupeCustomers(list) {
 var CRM_PROMOTERS = ['POND','WUTTICHAI','CHANWIT','WICHIT','SHANCHANOK','PAIRAT','TAKDANAI','NOPPARAT','NARASAK','NIWAT','SURASAK','KASETSIRI'];
 var SNAP_TTL          = 21600;  // วินาที (6 ชม. = สูงสุดของ CacheService)
 var SNAP_CHUNK        = 90000;  // ตัวอักษรต่อชิ้น (CacheService จำกัด 100KB/คีย์)
-var REBUILD_EVERY_MIN = 10;
-var REBUILD_MAX_AGE   = 60 * 60 * 1000; // ชีตไม่เปลี่ยนก็ rebuild อย่างน้อยชั่วโมงละครั้ง
+// [V116] รายชื่อใหม่เข้าวันละ 2–3 รอบ → เตรียมชั่วโมงละครั้ง เฉพาะเวลาทำงาน (ประหยัดโควตา trigger 90 นาที/วัน)
+// อยากเห็นรายชื่อใหม่ทันที = กดปุ่ม "โหลด" ใน CRM (อ่านชีตสด) · Status/Remark จาก CRM ขึ้นทันทีผ่าน overlay
+var REBUILD_EVERY_HOURS = 1;
+var REBUILD_HOUR_FROM   = 7;   // 07:00 เตรียมไว้ก่อนเริ่มงาน
+var REBUILD_HOUR_TO     = 21;  // หลัง 21:00 หยุด
+var REBUILD_MAX_AGE     = 5 * 60 * 60 * 1000; // ชีตไม่เปลี่ยนก็ rebuild อย่างน้อยทุก 5 ชม. (cache อยู่ได้ 6 ชม.)
 var OV_KEY            = 'crm_ov';
 
 var __SS = null, __READ_MEMO = null;
@@ -1650,7 +1654,7 @@ function getCustomersFast(promoter, clientVersion, fresh) {
   return payload;
 }
 
-// ── Trigger: เตรียม snapshot ทุก 10 นาที ──
+// ── Trigger: เตรียม snapshot ชั่วโมงละครั้ง (07:00–21:00) ──
 function rebuildSnapshots(force) {
   force = (force === true);
   var cache = CacheService.getScriptCache();
@@ -1658,6 +1662,8 @@ function rebuildSnapshots(force) {
   if (cache.get('crm_rebuilding')) return 'busy';
   var lastBuild = Number(props.getProperty('snapLastBuild') || 0);
   if (!force) {
+    var hour = Number(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'H'));
+    if (hour < REBUILD_HOUR_FROM || hour >= REBUILD_HOUR_TO) return 'skip (นอกเวลาทำงาน ' + hour + ':00)';
     var lastUpd = 0;
     try { lastUpd = DriveApp.getFileById(SPREADSHEET_ID).getLastUpdated().getTime(); } catch (e) {}
     var allPresent = CRM_PROMOTERS.every(function(p) { return !!cache.get(snapKey_(p) + '_meta'); });
@@ -1692,9 +1698,9 @@ function setupSnapshots() {
   ScriptApp.getProjectTriggers().forEach(function(t) {
     if (t.getHandlerFunction() === 'rebuildSnapshots') ScriptApp.deleteTrigger(t);
   });
-  ScriptApp.newTrigger('rebuildSnapshots').timeBased().everyMinutes(REBUILD_EVERY_MIN).create();
+  ScriptApp.newTrigger('rebuildSnapshots').timeBased().everyHours(REBUILD_EVERY_HOURS).create();
   var msg = rebuildSnapshots(true);
-  Logger.log('ติดตั้ง trigger ทุก ' + REBUILD_EVERY_MIN + ' นาทีแล้ว · ' + msg);
+  Logger.log('ติดตั้ง trigger ทุก ' + REBUILD_EVERY_HOURS + ' ชม. (' + REBUILD_HOUR_FROM + ':00–' + REBUILD_HOUR_TO + ':00) แล้ว · ' + msg);
   return msg;
 }
 
