@@ -74,6 +74,7 @@
 //  picCol=N(13) statusCol=M(12) notesCol=O(14)
 // ════════════════════════════════════════════════════════
 
+//  [V117 1 ธ.ค. 2569] แยก 3 แท็บ: 'ลูกค้าประวัติดี 6 เดือน เว็ป Lg' · 'ลูกค้าประวัติดี 12 เดือน เว็ป Lg' (A–L) · 'ลูกค้าประวัติดี 6 เดือน ของตัวแทน' (A–I, ชื่อเดิม)
 //  [ลูกค้าประวัติดี 6 เดือน] เพิ่ม 23 พ.ย. 2569 — ฐานลูกค้าเดิมที่ชำระดี 6 เดือน
 //  A=Contract No. B=Customer No. C=Customer Name D=Product E=Model
 //  F=Phone No. G=Status H=PIC I=Remark · อ่านหัวตารางจริงก่อน (คอลัมน์เลื่อนได้)
@@ -90,7 +91,9 @@ var SHEET_NAMES = [
   'TikTok',
   'Lead Subscribe Lg.com','Lead LG Success','Lead Consult',
   'Lead Subscribe POP UP Braner',
-  'ลูกค้าประวัติดี 6 เดือน',
+  'ลูกค้าประวัติดี 6 เดือน เว็ป Lg',
+  'ลูกค้าประวัติดี 12 เดือน เว็ป Lg',
+  'ลูกค้าประวัติดี 6 เดือน ของตัวแทน',
   'ลูกค้าเก่า LG',
   'Sell out Wuttichai.P'
 ];
@@ -169,7 +172,27 @@ var SHEET_ALIASES = {
     'หลีดลูกค้าเก่า LG',
     'ลูกค้าเก่า'
   ],
-  'ลูกค้าประวัติดี 6 เดือน': [
+  'ลูกค้าประวัติดี 6 เดือน เว็ป Lg': [
+    'ลูกค้าประวัติดี 6 เดือน เว็ป Lg',
+    'ลูกค้าประวัติดี 6 เดือน เว็บ Lg',
+    'ลูกค้าประวัติดี 6 เดือน เว็บ LG',
+    'ลูกค้าประวัติดี 6 เดือน เว็ป LG',
+    'ลูกค้าประวัติดี 6 เดือน เว็ปLg',
+    'ลูกค้าประวัติดี 6 เดือน LG.com'
+  ],
+  'ลูกค้าประวัติดี 12 เดือน เว็ป Lg': [
+    'ลูกค้าประวัติดี 12 เดือน เว็ป Lg',
+    'ลูกค้าประวัติดี 12 เดือน เว็บ Lg',
+    'ลูกค้าประวัติดี 12 เดือน เว็บ LG',
+    'ลูกค้าประวัติดี 12 เดือน เว็ป LG',
+    'ลูกค้าประวัติดี 12 เดือน เว็ปLg',
+    'ลูกค้าประวัติดี 12 เดือน',
+    'ลูกค้าประวัติดี 12 เดือน LG.com'
+  ],
+  'ลูกค้าประวัติดี 6 เดือน ของตัวแทน': [
+    'ลูกค้าประวัติดี 6 เดือน ของตัวแทน',
+    'ลูกค้าประวัติดี 6 เดือน ตัวแทน',
+    'ลูกค้าประวัติดี 6 เดือนของตัวแทน',
     'ลูกค้าประวัติดี 6 เดือน',
     'ลูกค้าประวัติดี 6เดือน',
     'ลูกค้าประวัติดี6เดือน',
@@ -338,7 +361,7 @@ function getSheetConfig(name) {
 
     // ลูกค้าประวัติดี 6 เดือน: A Contract No. B Customer No. C Customer Name D Product
     // E Model F Phone No. G Status H PIC I Remark (refineGoodHistoryConfig อ่านหัวตารางจริงทับ)
-    'ลูกค้าประวัติดี 6 เดือน': {
+    'ลูกค้าประวัติดี 6 เดือน ของตัวแทน': {
       picCol:7, statusCol:6, notesCol:8,
       isGoodHistory: true, needsDisplay: true,
       colMap: { contract:0, custNo:1, name:2, product:3, model:4, phone:5 },
@@ -441,6 +464,15 @@ function getSheetConfig(name) {
       parse: function(row, disp) { return parseSelloutPondRow(row, disp); }
     }
   };
+  // [V117] ลูกค้าประวัติดี เว็บ LG 6/12 เดือน: A Contract B CustNo C Name D Type E Channel F Category
+  // G Product H Model I Phone J Status K PIC L Remark — parse เดียวกับแท็บตัวแทน (หัวตารางจริงทับ)
+  var ghWeb = {}, ghBase = cfg['ลูกค้าประวัติดี 6 เดือน ของตัวแทน'];
+  for (var gk in ghBase) if (ghBase.hasOwnProperty(gk)) ghWeb[gk] = ghBase[gk];
+  ghWeb.picCol = 10; ghWeb.statusCol = 9; ghWeb.notesCol = 11;
+  ghWeb.colMap = { contract:0, custNo:1, name:2, product:6, model:7, phone:8 };
+  cfg['ลูกค้าประวัติดี 6 เดือน เว็ป Lg'] = ghWeb;
+  cfg['ลูกค้าประวัติดี 12 เดือน เว็ป Lg'] = ghWeb;
+  cfg['ลูกค้าประวัติดี 6 เดือน'] = ghBase; // ชื่อเดิม (ก่อน 1 ธ.ค.) = แท็บตัวแทน
   // alias ชื่อแท็บ → ใช้ config เดียวกับ Braner
   if (!cfg[name] && isPopupSheetName(name)) {
     return cfg['Lead Subscribe POP UP Braner'];
@@ -530,7 +562,7 @@ function lookupSheetConfig(name) {
     'TikTok',
     'Lead Subscribe Lg.com', 'Lead LG Success', 'Lead Consult',
     'Lead Subscribe POP UP Braner', 'POP UP Bannar',
-    'ลูกค้าประวัติดี 6 เดือน',
+    'ลูกค้าประวัติดี 6 เดือน เว็ป Lg', 'ลูกค้าประวัติดี 12 เดือน เว็ป Lg', 'ลูกค้าประวัติดี 6 เดือน ของตัวแทน',
     'ลูกค้าเก่า LG',
     'Sell out Wuttichai.P'
   ];

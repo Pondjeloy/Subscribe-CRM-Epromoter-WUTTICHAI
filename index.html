@@ -1431,7 +1431,7 @@
 </div>
 
 <script>
-const CRM_BUILD       = '25.11.2026.V115';
+const CRM_BUILD       = '01.12.2026.V117';
 const CACHE_SCHEMA    = 'v28';
 const NOTE_DATE_ONLY  = true;
 const LOGIN_PASSWORD    = 'wuttichai1234';
@@ -1512,7 +1512,11 @@ function normalizeSource(src) {
   if (/meta\s*de[ns]su\s*(aug|august|july|ส\.?\s*ค|ก\.?\s*ค)/i.test(src)) return 'Meta Densu Sep';
   // fuzzy: ชื่อแท็บที่มี POP UP / Braner / Bannar
   if (/pop\s*up|braner|bannar|banner/i.test(src)) return 'Lead Subscribe POP UP Braner';
-  if (/ประวัติดี|good\s*history/i.test(src)) return 'ลูกค้าประวัติดี 6 เดือน';
+  // [V117] ประวัติดี แยก 3 แท็บ · ชื่อเดิม 'ลูกค้าประวัติดี 6 เดือน' = แท็บตัวแทน
+  if (/ประวัติดี|good\s*history/i.test(src) && /12/.test(src)) return 'ลูกค้าประวัติดี 12 เดือน เว็ป Lg';
+  if (/ประวัติดี|good\s*history/i.test(src) && /ตัวแทน|agent/i.test(src)) return 'ลูกค้าประวัติดี 6 เดือน ของตัวแทน';
+  if (/ประวัติดี|good\s*history/i.test(src) && /เว็[ปบ]|lg|web/i.test(src)) return 'ลูกค้าประวัติดี 6 เดือน เว็ป Lg';
+  if (/ประวัติดี|good\s*history/i.test(src)) return 'ลูกค้าประวัติดี 6 เดือน ของตัวแทน';
   if (/ลูกค้าเก่า/.test(src)) return 'ลูกค้าเก่า LG';
   if (/sell\s*out/i.test(src)) return 'Sell out Wuttichai.P';
   return src;
@@ -1827,7 +1831,11 @@ function app() {
         columnHelp:'Bannar(ก.ค.): B=ชื่อ C=เบอร์ F=Sale Consultant · Braner(เก่า): C+D=ชื่อ F=เบอร์ L=PIC'},
       {key:'ลูกค้าเก่า LG', short:'ลูกค้าเก่า', label:'ลูกค้าเก่า LG', toneClass:'tone-sky', barClass:'bg-sky-600', icon:'oldlg', newUntil:'2026-12-31', accent:'#0369A1', tint:'#e8f3fb',
         columnHelp:'A=Registration · B=ติดตั้ง/เริ่มสัญญา · C=ชื่อ · D=เบอร์ · E=Model · F=Order No. · G=Amount · H=Policy · I=Card · J=Recurring · K=Status · L=PIC · M=Remark'},
-      {key:'ลูกค้าประวัติดี 6 เดือน', short:'ประวัติดี', label:'ลูกค้าประวัติดี 6 เดือน', toneClass:'tone-emerald', barClass:'bg-teal-500', icon:'goodhist', newUntil:'2026-12-31', accent:'#0D9488', tint:'#e6f6f4',
+      {key:'ลูกค้าประวัติดี 6 เดือน เว็ป Lg', short:'ประวัติดี 6ด. เว็บ', label:'ลูกค้าประวัติดี 6 เดือน เว็บ LG', toneClass:'tone-emerald', barClass:'bg-teal-500', icon:'goodhist', newUntil:'2026-12-31', accent:'#0D9488', tint:'#e6f6f4',
+        columnHelp:'A=Contract No. · B=Customer No. · C=ชื่อ · D=Type · E=Channel · F=Category · G=Product · H=Model · I=เบอร์ · J=Status · K=PIC · L=Remark'},
+      {key:'ลูกค้าประวัติดี 12 เดือน เว็ป Lg', short:'ประวัติดี 12ด. เว็บ', label:'ลูกค้าประวัติดี 12 เดือน เว็บ LG', toneClass:'tone-emerald', barClass:'bg-emerald-700', icon:'goodhist', newUntil:'2026-12-31', accent:'#047857', tint:'#e6f4ee',
+        columnHelp:'A=Contract No. · B=Customer No. · C=ชื่อ · D=Type · E=Channel · F=Category · G=Product · H=Model · I=เบอร์ · J=Status · K=PIC · L=Remark'},
+      {key:'ลูกค้าประวัติดี 6 เดือน ของตัวแทน', short:'ประวัติดี ตัวแทน', label:'ลูกค้าประวัติดี 6 เดือน ตัวแทน', toneClass:'tone-emerald', barClass:'bg-cyan-600', icon:'goodhist', newUntil:'2026-12-31', accent:'#0E7490', tint:'#e5f4f7',
         columnHelp:'A=Contract No. · B=Customer No. · C=ชื่อ · D=Product · E=Model · F=เบอร์ · G=Status · H=PIC · I=Remark'},
       {key:'Sell out Wuttichai.P', short:'Sell out', label:'Sell out POND', toneClass:'tone-emerald', barClass:'bg-emerald-600', icon:'sellout', accent:'#0F766E', tint:'#e7f5f3',
         columnHelp:'A=No. · B=Date · C=OP · D=Category · E=Model · F=Qty · G=Amount · H=Policy · I=ติดตั้ง · J=ลูกค้า · K=เบอร์ · L=จังหวัด · N=Remark'},
