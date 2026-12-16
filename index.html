@@ -3385,10 +3385,11 @@ function jsonpCall(baseUrl, params={}, timeout=30000) {
 <script>
 (function(){
   var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-  var TEAM = ['POND','CHANWIT','WICHIT','SHANCHANOK','PAIRAT','TAKDANAI','NOPPARAT','NARASAK','NIWAT','SURASAK','KASETSIRI'];
+  var TEAM = ['POND','CHANWIT','WICHIT','PAIRAT','TAKDANAI','NOPPARAT','NARASAK','NIWAT','SURASAK','KASETSIRI'];
   var me = (typeof PROMOTER !== 'undefined' ? PROMOTER : 'POND');
   var isAdmin = (me === 'POND' || me === 'WUTTICHAI');
   var reqSeq = 0;
+  if (TEAM.indexOf(me) === -1 && !isAdmin) { document.querySelectorAll('button[onclick="commOpen()"]').forEach(function(b){ b.style.display = 'none'; }); }
   function fmt(n, d) { return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: d || 0, maximumFractionDigits: 2 }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function ymLabel(ym) { var p = ym.split('-'); return TH_M[+p[1]-1] + ' ' + (+p[0] + 543); }
