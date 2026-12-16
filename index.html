@@ -1432,7 +1432,7 @@
 </div>
 
 <script>
-const CRM_BUILD       = '16.12.2026.V120';
+const CRM_BUILD       = '16.12.2026.V121';
 const CACHE_SCHEMA    = 'v28';
 const NOTE_DATE_ONLY  = true;
 const LOGIN_SESSION_KEY = 'lgCrmLoggedIn_wuttichai';
@@ -2088,7 +2088,7 @@ function app() {
       }).reverse();
     },
 
-    callReportEnabled: ['POND','WUTTICHAI'].includes(PROMOTER),
+    callReportEnabled: PROMOTER === 'POND',
     teamReportPromoters: ['POND','WUTTICHAI','CHANWIT','WICHIT','SHANCHANOK','PAIRAT','TAKDANAI','NOPPARAT','NARASAK','NIWAT','SURASAK','KASETSIRI'],
     teamReportCustomers: [], teamReportLoading: false, teamReportLoaded: false,
     teamReportProgress: 0, teamReportError: '', teamReportUpdated: '',
@@ -3387,7 +3387,7 @@ function jsonpCall(baseUrl, params={}, timeout=30000) {
   var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
   var TEAM = ['POND','CHANWIT','WICHIT','PAIRAT','TAKDANAI','NOPPARAT','NARASAK','NIWAT','SURASAK','KASETSIRI'];
   var me = (typeof PROMOTER !== 'undefined' ? PROMOTER : 'POND');
-  var isAdmin = (me === 'POND' || me === 'WUTTICHAI');
+  var isAdmin = (me === 'POND');   // ดูของคนอื่นได้เฉพาะ POND
   var reqSeq = 0;
   if (TEAM.indexOf(me) === -1 && !isAdmin) { document.querySelectorAll('button[onclick="commOpen()"]').forEach(function(b){ b.style.display = 'none'; }); }
   function fmt(n, d) { return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: d || 0, maximumFractionDigits: 2 }); }
@@ -3410,7 +3410,7 @@ function jsonpCall(baseUrl, params={}, timeout=30000) {
     }
     if (isAdmin) {
       var w = document.getElementById('commWho'); w.style.display = '';
-      TEAM.forEach(function(p){ var o = document.createElement('option'); o.value = p; o.textContent = p; if (p === (me === 'WUTTICHAI' ? 'POND' : me)) o.selected = true; w.appendChild(o); });
+      TEAM.forEach(function(p){ var o = document.createElement('option'); o.value = p; o.textContent = p; if (p === me) o.selected = true; w.appendChild(o); });
     }
   }
   window.commOpen = function() {
