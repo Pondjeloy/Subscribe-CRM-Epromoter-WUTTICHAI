@@ -1432,7 +1432,7 @@
 </div>
 
 <script>
-const CRM_BUILD       = '16.12.2026.V121';
+const CRM_BUILD       = '16.12.2026.V122';
 const CACHE_SCHEMA    = 'v28';
 const NOTE_DATE_ONLY  = true;
 const LOGIN_SESSION_KEY = 'lgCrmLoggedIn_wuttichai';
@@ -3346,7 +3346,7 @@ function jsonpCall(baseUrl, params={}, timeout=30000) {
   #commModal .cm-ctrl select, #commModal .cm-ctrl button { border:0; border-radius:999px; padding:7px 14px; font-size:13px; font-family:inherit; background:rgba(255,255,255,.95); color:#a50034; font-weight:600; cursor:pointer; }
   #commModal .cm-total { margin-top:14px; display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; }
   #commModal .cm-total b { font-size:34px; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
-  #commModal .cm-total span { font-size:13px; opacity:.9; padding-bottom:4px; }
+  #commModal .cm-total span { font-size:13px; opacity:.92; padding-bottom:4px; line-height:1.5; }
   #commModal .cm-body { padding:16px 18px 20px; }
   #commModal .cm-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); gap:8px; }
   #commModal .cm-k { background:#f7f7f9; border-radius:14px; padding:10px 12px; }
@@ -3447,26 +3447,34 @@ function jsonpCall(baseUrl, params={}, timeout=30000) {
     } finally { if (seq === reqSeq) btn.disabled = false; }
   };
   function render(r) {
-    var t = r.totals;
-    document.getElementById('commTotal').textContent = fmt(t.total, 2);
-    document.getElementById('commTotalSub').textContent = 'บาท · ค่าคอม ' + ymLabel(r.month);
-    var h = '<div class="cm-grid">'
-      + '<div class="cm-k"><small>จำนวนเครื่อง</small><b>' + fmt(t.units) + '</b></div>'
-      + '<div class="cm-k"><small>ค่าเช่ารวม</small><b>' + fmt(t.amount) + '</b></div>'
-      + '<div class="cm-k"><small>Rental Score</small><b>' + fmt(t.score, 2) + '</b></div>'
-      + '<div class="cm-k"><small>Ratio (' + esc(t.ratioLabel) + ')</small><b>' + Math.round(t.ratio * 100) + '%</b></div>'
-      + '<div class="cm-k"><small>Subscription Incentive</small><b>' + fmt(t.incentive, 2) + '</b></div>'
-      + '<div class="cm-k"><small>โบนัสจำนวนเครื่อง</small><b>' + fmt(t.qtyBonus) + '</b></div>'
-      + '</div>';
-    var hints = [];
+    var all = r.totals, ins = r.installed || r.totals;
+    var pendU = r.installed ? (ins.pendingUnits || 0) : 0;
+    document.getElementById('commTotal').textContent = fmt(ins.total, 2);
+    document.getElementById('commTotalSub').innerHTML = 'บาท · ค่าคอมติดตั้งแล้ว ' + esc(ymLabel(r.month))
+      + (pendU ? '<br>ถ้ารอติดตั้ง ' + pendU + ' เครื่องติดตั้งสำเร็จ → <b style="font-size:17px">' + fmt(all.total, 2) + '</b> บาท' : '');
+    function row(label, a, b) { return '<tr><td>' + label + '</td><td class="r"><b>' + a + '</b></td>' + (pendU ? '<td class="r">' + b + '</td>' : '') + '</tr>'; }
+    var h = '<div class="cm-tablewrap" style="margin-top:0"><table><thead><tr><th></th><th class="r">ติดตั้งแล้ว</th>' + (pendU ? '<th class="r">ถ้ารอติดตั้งสำเร็จ</th>' : '') + '</tr></thead><tbody>'
+      + row('จำนวนเครื่อง', fmt(ins.units), fmt(all.units))
+      + row('ค่าเช่ารวม', fmt(ins.amount), fmt(all.amount))
+      + row('Rental Score', fmt(ins.score, 2), fmt(all.score, 2))
+      + row('Ratio', Math.round(ins.ratio * 100) + '%', Math.round(all.ratio * 100) + '%')
+      + row('Subscription Incentive', fmt(ins.incentive, 2), fmt(all.incentive, 2))
+      + row('โบนัสจำนวนเครื่อง', fmt(ins.qtyBonus), fmt(all.qtyBonus))
+      + '<tr style="background:#fff4f6"><td><b>ค่าคอมรวม</b></td><td class="r"><b style="color:#a50034">' + fmt(ins.total, 2) + '</b></td>' + (pendU ? '<td class="r"><b>' + fmt(all.total, 2) + '</b></td>' : '') + '</tr>'
+      + '</tbody></table></div>';
+    var hints = [], t = ins;
     if (t.nextRatio) hints.push('อีก ' + fmt(t.nextRatio.need, 2) + ' คะแนน → Ratio ' + Math.round(t.nextRatio.ratio * 100) + '%');
     if (t.nextQty) hints.push('อีก ' + t.nextQty.need + ' เครื่อง → โบนัส ' + fmt(t.nextQty.bonus));
+    if (pendU) hints.push('รอติดตั้ง ' + pendU + ' เครื่อง · ค่าเช่า ' + fmt(ins.pendingAmount));
     if (hints.length) h += '<div class="cm-hint">' + hints.map(function(x){ return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
     if (!r.rows.length) {
       h += '<div class="cm-msg">ยังไม่มีออเดอร์ที่นับค่าคอมเดือนนี้</div>';
     } else {
       h += '<div class="cm-tablewrap"><table><thead><tr><th>ติดตั้ง</th><th>Contract No.</th><th>รุ่น</th><th class="r">ค่าเช่า</th><th class="r rt">Rate</th><th class="r">Score</th></tr></thead><tbody>';
-      r.rows.forEach(function(x){
+      var done = r.rows.filter(function(x){ return !x.pending; }), wait = r.rows.filter(function(x){ return x.pending; });
+      var list = done.concat(wait.length ? [{ _sec: 'รอติดตั้ง ' + wait.length + ' รายการ (ยังไม่นับในค่าคอมติดตั้งแล้ว)' }] : []).concat(wait);
+      list.forEach(function(x){
+        if (x._sec) { h += '<tr><td colspan="6" style="background:#eef3ff;color:#2f55c8;font-weight:600">' + esc(x._sec) + '</td></tr>'; return; }
         var tag = '';
         if (x.adjusted) tag += '<span class="cm-tag adj" title="' + esc((x.adjustNote || '') + (x.sheetAmount ? ' (ชีต ' + x.sheetAmount + ')' : '')) + '">' + (x.addedByLG ? 'LG เพิ่ม' : (x.excluded ? 'LG ไม่นับ' : 'ปรับตาม LG')) + '</span>';
         var inst = x.pending ? '<span class="cm-tag pend">รอติดตั้ง</span>' : esc(dLabel(x.installDate));
