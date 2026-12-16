@@ -1432,7 +1432,7 @@
 </div>
 
 <script>
-const CRM_BUILD       = '16.12.2026.V123';
+const CRM_BUILD       = '16.12.2026.V124';
 const CACHE_SCHEMA    = 'v28';
 const NOTE_DATE_ONLY  = true;
 const LOGIN_SESSION_KEY = 'lgCrmLoggedIn_wuttichai';
@@ -3451,16 +3451,16 @@ function jsonpCall(baseUrl, params={}, timeout=30000) {
     var pendU = r.installed ? (ins.pendingUnits || 0) : 0;
     document.getElementById('commTotal').textContent = fmt(ins.total, 2);
     document.getElementById('commTotalSub').innerHTML = 'บาท · ค่าคอมติดตั้งแล้ว ' + esc(ymLabel(r.month))
-      + (pendU ? '<br>ถ้ารอติดตั้ง ' + pendU + ' เครื่องติดตั้งสำเร็จ → <b style="font-size:17px">' + fmt(all.total, 2) + '</b> บาท' : '');
-    function row(label, a, b) { return '<tr><td>' + label + '</td><td class="r"><b>' + a + '</b></td>' + (pendU ? '<td class="r">' + b + '</td>' : '') + '</tr>'; }
-    var h = '<div class="cm-tablewrap" style="margin-top:0"><table><thead><tr><th></th><th class="r">ติดตั้งแล้ว</th>' + (pendU ? '<th class="r">ถ้ารอติดตั้งสำเร็จ</th>' : '') + '</tr></thead><tbody>'
+      + (pendU ? '<br>ถ้ารอติดตั้ง ' + pendU + ' เครื่องติดตั้งสำเร็จ → <b style="font-size:17px">' + fmt(all.total, 2) + '</b> บาท' : '<br>ไม่มีเครื่องรอติดตั้ง');
+    function row(label, a, b) { return '<tr><td>' + label + '</td><td class="r"><b>' + a + '</b></td>' + '<td class="r">' + b + '</td>' + '</tr>'; }
+    var h = '<div class="cm-tablewrap" style="margin-top:0"><table><thead><tr><th></th><th class="r">ติดตั้งแล้ว</th>' + '<th class="r">ถ้ารอติดตั้งสำเร็จ (' + pendU + ' เครื่อง)</th>' + '</tr></thead><tbody>'
       + row('จำนวนเครื่อง', fmt(ins.units), fmt(all.units))
       + row('ค่าเช่ารวม', fmt(ins.amount), fmt(all.amount))
       + row('Rental Score', fmt(ins.score, 2), fmt(all.score, 2))
       + row('Ratio', Math.round(ins.ratio * 100) + '%', Math.round(all.ratio * 100) + '%')
       + row('Subscription Incentive', fmt(ins.incentive, 2), fmt(all.incentive, 2))
       + row('โบนัสจำนวนเครื่อง', fmt(ins.qtyBonus), fmt(all.qtyBonus))
-      + '<tr style="background:#fff4f6"><td><b>ค่าคอมรวม</b></td><td class="r"><b style="color:#a50034">' + fmt(ins.total, 2) + '</b></td>' + (pendU ? '<td class="r"><b>' + fmt(all.total, 2) + '</b></td>' : '') + '</tr>'
+      + '<tr style="background:#fff4f6"><td><b>ค่าคอมรวม</b></td><td class="r"><b style="color:#a50034">' + fmt(ins.total, 2) + '</b></td>' + '<td class="r"><b>' + fmt(all.total, 2) + '</b></td>' + '</tr>'
       + '</tbody></table></div>';
     var hints = [], t = ins;
     if (t.nextRatio) hints.push('อีก ' + fmt(t.nextRatio.need, 2) + ' คะแนน → Ratio ' + Math.round(t.nextRatio.ratio * 100) + '%');
