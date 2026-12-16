@@ -543,6 +543,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></svg>
       คำนวณ
     </a>
+    <button type="button" class="btn-text" onclick="commOpen()" title="ดูค่าคอมมิชชั่นของฉัน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>ค่าคอม</button>
     <button class="btn-icon" @click="logout()" title="ออกจากระบบ">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M21 19V5a2 2 0 0 0-2-2h-5"/></svg>
     </button>
@@ -1431,7 +1432,7 @@
 </div>
 
 <script>
-const CRM_BUILD       = '06.12.2026.V119';
+const CRM_BUILD       = '16.12.2026.V120';
 const CACHE_SCHEMA    = 'v28';
 const NOTE_DATE_ONLY  = true;
 const LOGIN_SESSION_KEY = 'lgCrmLoggedIn_wuttichai';
@@ -3333,5 +3334,158 @@ function jsonpCall(baseUrl, params={}, timeout=30000) {
   });
 }
 </script>
+<!-- [V120] ค่าคอมมิชชั่น Epromoter — ปุ่ม "ค่าคอม" บน navbar + หน้าต่างสรุป (ดึงจาก Code.gs action=getCommission) -->
+<style>
+  #commModal { position:fixed; inset:0; z-index:200; display:none; background:rgba(15,15,20,.55); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  #commModal.open { display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:16px 10px 40px; }
+  #commModal .cm-card { background:#fff; width:100%; max-width:760px; border-radius:20px; box-shadow:0 20px 60px rgba(0,0,0,.25); overflow:hidden; font-family:inherit; }
+  #commModal .cm-head { background:linear-gradient(135deg,#a50034,#d6003a); color:#fff; padding:16px 18px 14px; }
+  #commModal .cm-title { display:flex; align-items:center; gap:10px; font-size:17px; font-weight:700; }
+  #commModal .cm-close { margin-left:auto; background:rgba(255,255,255,.18); border:0; color:#fff; width:32px; height:32px; border-radius:50%; font-size:18px; cursor:pointer; }
+  #commModal .cm-ctrl { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  #commModal .cm-ctrl select, #commModal .cm-ctrl button { border:0; border-radius:999px; padding:7px 14px; font-size:13px; font-family:inherit; background:rgba(255,255,255,.95); color:#a50034; font-weight:600; cursor:pointer; }
+  #commModal .cm-total { margin-top:14px; display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; }
+  #commModal .cm-total b { font-size:34px; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
+  #commModal .cm-total span { font-size:13px; opacity:.9; padding-bottom:4px; }
+  #commModal .cm-body { padding:16px 18px 20px; }
+  #commModal .cm-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); gap:8px; }
+  #commModal .cm-k { background:#f7f7f9; border-radius:14px; padding:10px 12px; }
+  #commModal .cm-k small { display:block; font-size:11px; color:#777; }
+  #commModal .cm-k b { display:block; font-size:18px; color:#111; font-variant-numeric:tabular-nums; margin-top:2px; }
+  #commModal .cm-hint { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
+  #commModal .cm-hint span { background:#fff4f6; color:#a50034; border-radius:999px; padding:5px 11px; font-size:12px; }
+  #commModal .cm-tablewrap { margin-top:14px; overflow-x:auto; border:1px solid #eee; border-radius:14px; }
+  #commModal table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  #commModal th { background:#fafafa; color:#666; font-weight:600; text-align:left; padding:8px 10px; white-space:nowrap; }
+  #commModal td { padding:8px 10px; border-top:1px solid #f0f0f0; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  #commModal td.r, #commModal th.r { text-align:right; }
+  #commModal tr.cm-x td { color:#aaa; text-decoration:line-through; }
+  #commModal .cm-tag { display:inline-block; font-size:10.5px; border-radius:6px; padding:1px 6px; margin-left:4px; vertical-align:1px; }
+  #commModal .cm-tag.adj { background:#fff1d6; color:#9a5b00; }
+  #commModal .cm-tag.pend { background:#eef3ff; color:#2f55c8; }
+  #commModal .cm-foot { margin-top:12px; font-size:11.5px; color:#888; line-height:1.6; }
+  @media (max-width:520px){ #commModal .rt { display:none; } #commModal td, #commModal th { padding:7px 5px; font-size:11.5px; } #commModal td.md { white-space:normal; word-break:break-all; min-width:80px; } #commModal .cm-tag { display:block; width:max-content; margin:2px 0 0; } #commModal .cm-total b { font-size:30px; } }
+  #commModal .cm-msg { padding:30px 10px; text-align:center; color:#777; font-size:14px; }
+  #commModal .cm-err { color:#c4002f; }
+</style>
+<div id="commModal" role="dialog" aria-modal="true" aria-labelledby="commTitle" onclick="if(event.target===this)commClose()">
+  <div class="cm-card">
+    <div class="cm-head">
+      <div class="cm-title"><span id="commTitle">ค่าคอมมิชชั่น</span><button type="button" class="cm-close" onclick="commClose()" aria-label="ปิด">×</button></div>
+      <div class="cm-ctrl">
+        <select id="commMonth" aria-label="เดือนค่าคอม" onchange="commLoad(false)"></select>
+        <select id="commWho" aria-label="Epromoter" onchange="commLoad(false)" style="display:none"></select>
+        <button type="button" id="commReload" onclick="commLoad(true)">โหลดใหม่</button>
+      </div>
+      <div class="cm-total"><b id="commTotal">–</b><span id="commTotalSub">ค่าคอมรวม (บาท)</span></div>
+    </div>
+    <div class="cm-body" id="commBody"><div class="cm-msg">กำลังโหลด…</div></div>
+  </div>
+</div>
+<script>
+(function(){
+  var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  var TEAM = ['POND','CHANWIT','WICHIT','SHANCHANOK','PAIRAT','TAKDANAI','NOPPARAT','NARASAK','NIWAT','SURASAK','KASETSIRI'];
+  var me = (typeof PROMOTER !== 'undefined' ? PROMOTER : 'POND');
+  var isAdmin = (me === 'POND' || me === 'WUTTICHAI');
+  var reqSeq = 0;
+  function fmt(n, d) { return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: d || 0, maximumFractionDigits: 2 }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function ymLabel(ym) { var p = ym.split('-'); return TH_M[+p[1]-1] + ' ' + (+p[0] + 543); }
+  function dLabel(iso) { if (!iso) return ''; var p = iso.split('-'); return +p[2] + ' ' + TH_M[+p[1]-1]; }
+  function currentCommMonth() {
+    var now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Bangkok' }));
+    var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+    var cut = m === 2 ? 25 : (new Date(y, m, 0).getDate() === 31 ? 26 : 25);
+    var idx = y * 12 + (m - 1) + (d > cut ? 1 : 0);
+    return idx;
+  }
+  function fillMonths() {
+    var sel = document.getElementById('commMonth'); if (sel.options.length) return;
+    var cur = currentCommMonth();
+    for (var k = 0; k < 4; k++) {
+      var i = cur - k, ym = Math.floor(i / 12) + '-' + ('0' + (i % 12 + 1)).slice(-2);
+      var o = document.createElement('option'); o.value = ym; o.textContent = 'ค่าคอม ' + ymLabel(ym) + (k === 0 ? ' (เดือนนี้)' : ''); sel.appendChild(o);
+    }
+    if (isAdmin) {
+      var w = document.getElementById('commWho'); w.style.display = '';
+      TEAM.forEach(function(p){ var o = document.createElement('option'); o.value = p; o.textContent = p; if (p === (me === 'WUTTICHAI' ? 'POND' : me)) o.selected = true; w.appendChild(o); });
+    }
+  }
+  window.commOpen = function() {
+    fillMonths();
+    document.getElementById('commModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    commLoad(false);
+  };
+  window.commClose = function() {
+    document.getElementById('commModal').classList.remove('open');
+    document.body.style.overflow = '';
+  };
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('commModal').classList.contains('open')) commClose(); });
+  window.commLoad = async function(fresh) {
+    var seq = ++reqSeq;
+    var month = document.getElementById('commMonth').value;
+    var who = isAdmin ? document.getElementById('commWho').value : me;
+    var body = document.getElementById('commBody');
+    document.getElementById('commTitle').textContent = 'ค่าคอมมิชชั่น · ' + who;
+    document.getElementById('commTotal').textContent = '…';
+    body.innerHTML = '<div class="cm-msg">กำลังคำนวณค่าคอม ' + esc(ymLabel(month)) + '…</div>';
+    var btn = document.getElementById('commReload'); btn.disabled = true;
+    try {
+      var params = { action: 'getCommission', promoter: who, month: month };
+      if (fresh) params.fresh = '1';
+      var r = await jsonpCall(API_URL_DEFAULT, params, 60000);
+      if (seq !== reqSeq) return;
+      if (!r || !r.success) throw new Error(/Unknown action/.test((r && r.error) || '') ? 'ระบบค่าคอมยังไม่เปิดใช้ (รอแอดมินอัปเดต Apps Script)' : ((r && r.error) || 'โหลดไม่สำเร็จ'));
+      render(r);
+    } catch (e) {
+      if (seq !== reqSeq) return;
+      document.getElementById('commTotal').textContent = '–';
+      body.innerHTML = '<div class="cm-msg cm-err">' + esc(e.message || e) + '</div>';
+    } finally { if (seq === reqSeq) btn.disabled = false; }
+  };
+  function render(r) {
+    var t = r.totals;
+    document.getElementById('commTotal').textContent = fmt(t.total, 2);
+    document.getElementById('commTotalSub').textContent = 'บาท · ค่าคอม ' + ymLabel(r.month);
+    var h = '<div class="cm-grid">'
+      + '<div class="cm-k"><small>จำนวนเครื่อง</small><b>' + fmt(t.units) + '</b></div>'
+      + '<div class="cm-k"><small>ค่าเช่ารวม</small><b>' + fmt(t.amount) + '</b></div>'
+      + '<div class="cm-k"><small>Rental Score</small><b>' + fmt(t.score, 2) + '</b></div>'
+      + '<div class="cm-k"><small>Ratio (' + esc(t.ratioLabel) + ')</small><b>' + Math.round(t.ratio * 100) + '%</b></div>'
+      + '<div class="cm-k"><small>Subscription Incentive</small><b>' + fmt(t.incentive, 2) + '</b></div>'
+      + '<div class="cm-k"><small>โบนัสจำนวนเครื่อง</small><b>' + fmt(t.qtyBonus) + '</b></div>'
+      + '</div>';
+    var hints = [];
+    if (t.nextRatio) hints.push('อีก ' + fmt(t.nextRatio.need, 2) + ' คะแนน → Ratio ' + Math.round(t.nextRatio.ratio * 100) + '%');
+    if (t.nextQty) hints.push('อีก ' + t.nextQty.need + ' เครื่อง → โบนัส ' + fmt(t.nextQty.bonus));
+    if (hints.length) h += '<div class="cm-hint">' + hints.map(function(x){ return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
+    if (!r.rows.length) {
+      h += '<div class="cm-msg">ยังไม่มีออเดอร์ที่นับค่าคอมเดือนนี้</div>';
+    } else {
+      h += '<div class="cm-tablewrap"><table><thead><tr><th>ติดตั้ง</th><th>Contract No.</th><th>รุ่น</th><th class="r">ค่าเช่า</th><th class="r rt">Rate</th><th class="r">Score</th></tr></thead><tbody>';
+      r.rows.forEach(function(x){
+        var tag = '';
+        if (x.adjusted) tag += '<span class="cm-tag adj" title="' + esc((x.adjustNote || '') + (x.sheetAmount ? ' (ชีต ' + x.sheetAmount + ')' : '')) + '">' + (x.addedByLG ? 'LG เพิ่ม' : (x.excluded ? 'LG ไม่นับ' : 'ปรับตาม LG')) + '</span>';
+        var inst = x.pending ? '<span class="cm-tag pend">รอติดตั้ง</span>' : esc(dLabel(x.installDate));
+        h += '<tr' + (x.excluded ? ' class="cm-x"' : '') + '><td>' + inst + '</td><td>' + esc(x.ct) + '</td><td class="md">' + esc(x.model) + tag + '</td>'
+          + '<td class="r">' + fmt(x.amount) + '</td><td class="r rt">' + (x.excluded ? '–' : '×' + x.rate) + '</td><td class="r">' + fmt(x.score, 1) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    h += '<div class="cm-foot">ดึงจากแท็บ "' + esc(r.tab) + '" · นับตามกฎตัดยอด (ขายหลังวันที่ 25/26 นับเดือนถัดไป · ติดตั้งเดือนไหนนับเดือนนั้น)'
+      + (r.adjustCount ? ' · ปรับตามรายงาน LG ' + r.adjustCount + ' รายการ' : '')
+      + '<br>Scheme: ' + esc(r.scheme.rate) + ' · ' + esc(r.scheme.ratio.join(' · ')) + ' · โบนัส ' + esc(r.scheme.qty.join(' · '))
+      + '<br>ตัวเลขนี้เป็นค่าประมาณจากชีต ยอดจริงยึดตามรายงานค่าคอมของ LG'
+      + (r.adjustError ? '<br><span class="cm-err">' + esc(r.adjustError) + '</span>' : '')
+      + ' · อัปเดต ' + new Date(r.builtAt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) + (r.cached ? ' (แคช)' : '')
+      + '</div>';
+    document.getElementById('commBody').innerHTML = h;
+  }
+})();
+</script>
+<!-- [/V120] -->
+
 </body>
 </html>
